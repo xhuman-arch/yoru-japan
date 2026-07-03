@@ -6,11 +6,21 @@ A cinematic, full-stack Japan travel booking platform built with Next.js, Supaba
 
 Live Demo : https://yorujapan.vercel.app/
 
-user : tester1@gmail.com
+email : tester1@gmail.com
 
 password : tester123
 
 you cant create a new email because resend only allowed to 1 spesific email for tester ( free tier )
+
+to see Admin panel go to https://yorujapan.vercel.app/admin and use
+
+email : admin1@gmail.com
+
+paassword : admin123
+
+Note: this email only for demo only and for check the admin panel feature you cannot add, edit, delete etc
+
+
 
 > **Portfolio showcase:** inventory, suppliers, prices, and departures are illustrative. Stripe runs in test mode and no real charge is made. Use `4242 4242 4242 4242`, any future expiry, and any CVC to test Checkout.
 
