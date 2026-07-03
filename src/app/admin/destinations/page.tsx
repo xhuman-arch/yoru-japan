@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Edit, Trash2, Eye, Search, X, Check, AlertCircle } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/shared'
 import { cn } from '@/lib/utils'
 import type { Destination } from '@/types'
@@ -14,7 +13,7 @@ const EMPTY_DEST = {
   cover_image: '', gallery: [] as string[],
   highlights: [] as string[],
   best_season: '', avg_temp: '',
-  language: 'Japanese', currency: 'JPY',
+  language: 'Japanese / English', currency: 'JPY',
   timezone: 'JST (UTC+9)',
   is_featured: false,
 }
@@ -23,7 +22,6 @@ const slugify = (s: string) =>
   s.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').trim()
 
 export default function AdminDestinationsPage() {
-  const supabase = createClient()
   const [destinations, setDestinations] = useState<Destination[]>([])
   const [loading,      setLoading]      = useState(true)
   const [search,       setSearch]       = useState('')
@@ -42,9 +40,16 @@ export default function AdminDestinationsPage() {
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase.from('destinations').select('*').order('name')
-      setDestinations((data as unknown as Destination[]) ?? [])
-      setLoading(false)
+      try {
+        const response = await fetch('/api/admin/destinations')
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error ?? 'Could not load destinations')
+        setDestinations((result.destinations as Destination[]) ?? [])
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not load destinations', 'error')
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [])
@@ -69,7 +74,7 @@ export default function AdminDestinationsPage() {
       highlights:        dest.highlights ?? [],
       best_season:       dest.best_season ?? '',
       avg_temp:          dest.avg_temp ?? '',
-      language:          dest.language ?? 'Japanese',
+      language:          dest.language ?? 'Japanese / English',
       currency:          dest.currency ?? 'JPY',
       timezone:          dest.timezone ?? 'JST (UTC+9)',
       is_featured:       dest.is_featured,
@@ -85,14 +90,24 @@ export default function AdminDestinationsPage() {
     const payload = { ...form, slug: form.slug || slugify(form.name) }
 
     if (editDest) {
-      const { error } = await supabase.from('destinations').update(payload).eq('id', editDest.id)
-      if (error) { showToast(error.message, 'error'); setSaving(false); return }
-      setDestinations(prev => prev.map(d => d.id === editDest.id ? { ...d, ...payload } as Destination : d))
+      const response = await fetch('/api/admin/destinations', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: editDest.id, ...payload }),
+      })
+      const result = await response.json()
+      if (!response.ok) { showToast(result.error ?? 'Could not update destination', 'error'); setSaving(false); return }
+      setDestinations(prev => prev.map(d => d.id === editDest.id ? result.destination as Destination : d))
       showToast('Destination updated!')
     } else {
-      const { data, error } = await supabase.from('destinations').insert(payload).select().single()
-      if (error) { showToast(error.message, 'error'); setSaving(false); return }
-      setDestinations(prev => [...prev, data as unknown as Destination])
+      const response = await fetch('/api/admin/destinations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const result = await response.json()
+      if (!response.ok) { showToast(result.error ?? 'Could not create destination', 'error'); setSaving(false); return }
+      setDestinations(prev => [...prev, result.destination as Destination])
       showToast('Destination created!')
     }
     setSaving(false)
@@ -100,11 +115,28 @@ export default function AdminDestinationsPage() {
   }
 
   async function handleDelete(id: string) {
-    const { error } = await supabase.from('destinations').delete().eq('id', id)
-    if (error) { showToast(error.message, 'error'); return }
+    const response = await fetch('/api/admin/destinations', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
+    const result = await response.json()
+    if (!response.ok) { showToast(result.error ?? 'Could not delete destination', 'error'); return }
     setDestinations(prev => prev.filter(d => d.id !== id))
     setDeleteId(null)
     showToast('Destination deleted')
+  }
+
+  async function uploadImage(file: File, target: 'cover' | 'gallery') {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('folder', 'destinations')
+    const response = await fetch('/api/admin/uploads', { method: 'POST', body })
+    const result = await response.json()
+    if (!response.ok) { showToast(result.error ?? 'Could not upload image', 'error'); return }
+    if (target === 'cover') setForm(f => ({ ...f, cover_image: result.url }))
+    else setForm(f => ({ ...f, gallery: [...f.gallery, result.url] }))
+    showToast('Image uploaded')
   }
 
   const filtered = destinations.filter(d =>
@@ -329,8 +361,18 @@ export default function AdminDestinationsPage() {
                 <div>
                   <label className="text-xs text-yoru-text-muted uppercase tracking-wide block mb-1.5">Cover Image URL <span className="text-yoru-pink">*</span></label>
                   <input value={form.cover_image} onChange={e => setForm(f => ({ ...f, cover_image: e.target.value }))}
-                    placeholder="https://images.unsplash.com/…"
+                    placeholder="/images/cities/tokyo-2026.webp or uploaded image URL"
                     className="w-full px-3 py-2.5 rounded-lg glass border border-yoru-border bg-transparent text-white text-sm placeholder:text-yoru-text-muted focus:outline-none focus:border-yoru-blue/50"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={event => {
+                      const file = event.target.files?.[0]
+                      if (file) void uploadImage(file, 'cover')
+                      event.currentTarget.value = ''
+                    }}
+                    className="mt-2 block w-full text-xs text-yoru-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-yoru-blue/20 file:px-3 file:py-2 file:text-yoru-blue"
                   />
                   {form.cover_image && (
                     <div className="mt-2 relative w-full h-28 rounded-lg overflow-hidden">
@@ -351,6 +393,16 @@ export default function AdminDestinationsPage() {
                     <button type="button" onClick={() => { if (galleryInput.trim()) { setForm(f => ({ ...f, gallery: [...f.gallery, galleryInput.trim()] })); setGalleryInput('') } }}
                       className="px-3 py-2 rounded-lg bg-yoru-blue/20 text-yoru-blue text-xs hover:bg-yoru-blue/30">Add</button>
                   </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={event => {
+                      const file = event.target.files?.[0]
+                      if (file) void uploadImage(file, 'gallery')
+                      event.currentTarget.value = ''
+                    }}
+                    className="mb-3 block w-full text-xs text-yoru-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-yoru-blue/20 file:px-3 file:py-2 file:text-yoru-blue"
+                  />
                   <div className="flex flex-wrap gap-2">
                     {form.gallery.map((url, i) => (
                       <div key={i} className="relative group/thumb">

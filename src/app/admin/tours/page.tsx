@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Edit, Trash2, Eye, Search, X, Check, AlertCircle } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/shared'
 import { formatPrice } from '@/lib/utils'
 import { cn } from '@/lib/utils'
@@ -24,7 +23,6 @@ const EMPTY_TOUR = {
 }
 
 export default function AdminToursPage() {
-  const supabase = createClient()
   const [tours,        setTours]        = useState<Tour[]>([])
   const [destinations, setDestinations] = useState<Destination[]>([])
   const [loading,      setLoading]      = useState(true)
@@ -48,13 +46,17 @@ export default function AdminToursPage() {
   // fetch
   useEffect(() => {
     async function load() {
-      const [toursRes, destsRes] = await Promise.all([
-        supabase.from('tours').select('*, destination:destinations(name)').order('created_at', { ascending: false }),
-        supabase.from('destinations').select('id, name, name_ja').order('name'),
-      ])
-      setTours((toursRes.data as unknown as Tour[]) ?? [])
-      setDestinations((destsRes.data as unknown as Destination[]) ?? [])
-      setLoading(false)
+      try {
+        const response = await fetch('/api/admin/tours')
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error ?? 'Could not load tours')
+        setTours((result.tours as Tour[]) ?? [])
+        setDestinations((result.destinations as Destination[]) ?? [])
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not load tours', 'error')
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [])
@@ -102,14 +104,24 @@ export default function AdminToursPage() {
     }
 
     if (editTour) {
-      const { error } = await supabase.from('tours').update(payload).eq('id', editTour.id)
-      if (error) { showToast(error.message, 'error'); setSaving(false); return }
-      setTours(prev => prev.map(t => t.id === editTour.id ? { ...t, ...payload } as Tour : t))
+      const response = await fetch('/api/admin/tours', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: editTour.id, ...payload }),
+      })
+      const result = await response.json()
+      if (!response.ok) { showToast(result.error ?? 'Could not update tour', 'error'); setSaving(false); return }
+      setTours(prev => prev.map(t => t.id === editTour.id ? result.tour as Tour : t))
       showToast('Tour updated!')
     } else {
-      const { data, error } = await supabase.from('tours').insert(payload).select('*, destination:destinations(name)').single()
-      if (error) { showToast(error.message, 'error'); setSaving(false); return }
-      setTours(prev => [data as unknown as Tour, ...prev])
+      const response = await fetch('/api/admin/tours', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const result = await response.json()
+      if (!response.ok) { showToast(result.error ?? 'Could not create tour', 'error'); setSaving(false); return }
+      setTours(prev => [result.tour as Tour, ...prev])
       showToast('Tour created!')
     }
     setSaving(false)
@@ -117,11 +129,27 @@ export default function AdminToursPage() {
   }
 
   async function handleDelete(id: string) {
-    const { error } = await supabase.from('tours').delete().eq('id', id)
-    if (error) { showToast(error.message, 'error'); return }
+    const response = await fetch('/api/admin/tours', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    })
+    const result = await response.json()
+    if (!response.ok) { showToast(result.error ?? 'Could not delete tour', 'error'); return }
     setTours(prev => prev.filter(t => t.id !== id))
     setDeleteId(null)
     showToast('Tour deleted')
+  }
+
+  async function uploadCoverImage(file: File) {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('folder', 'tours')
+    const response = await fetch('/api/admin/uploads', { method: 'POST', body })
+    const result = await response.json()
+    if (!response.ok) { showToast(result.error ?? 'Could not upload image', 'error'); return }
+    setForm(f => ({ ...f, cover_image: result.url }))
+    showToast('Image uploaded')
   }
 
   const filtered = tours.filter(t =>
@@ -428,8 +456,18 @@ export default function AdminToursPage() {
                   <input
                     value={form.cover_image}
                     onChange={e => setForm(f => ({ ...f, cover_image: e.target.value }))}
-                    placeholder="https://images.unsplash.com/…"
+                    placeholder="/images/tours/tokyo-after-dark.webp or uploaded image URL"
                     className="w-full px-3 py-2.5 rounded-lg glass border border-yoru-border bg-transparent text-white text-sm placeholder:text-yoru-text-muted focus:outline-none focus:border-yoru-blue/50"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={event => {
+                      const file = event.target.files?.[0]
+                      if (file) void uploadCoverImage(file)
+                      event.currentTarget.value = ''
+                    }}
+                    className="mt-2 block w-full text-xs text-yoru-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-yoru-blue/20 file:px-3 file:py-2 file:text-yoru-blue"
                   />
                   {form.cover_image && (
                     <div className="mt-2 relative w-full h-28 rounded-lg overflow-hidden">

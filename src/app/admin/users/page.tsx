@@ -3,13 +3,11 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, Eye, Shield, ShieldOff, Check, AlertCircle, X } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { formatDate } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types'
 
 export default function AdminUsersPage() {
-  const supabase = createClient()
   const [users,   setUsers]   = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [search,  setSearch]  = useState('')
@@ -23,14 +21,21 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase.from('users').select('*').order('created_at', { ascending: false })
-      setUsers((data as unknown as User[]) ?? [])
-      setLoading(false)
+      try {
+        const response = await fetch('/api/admin/users')
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error ?? 'Could not load users')
+        setUsers((result.users as User[]) ?? [])
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not load users', 'error')
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [])
 
-  async function toggleAdmin(user: User) {
+  async function toggleAdmin(_user: User) {
     showToast('Roles must be changed through trusted Supabase Auth app metadata.', 'error')
   }
 

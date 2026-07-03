@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, Eye, Check, AlertCircle, ChevronDown } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { Search, X, Eye, Check, AlertCircle, Download, Mail, RotateCcw } from 'lucide-react'
 import { formatPrice, formatDate } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
@@ -18,13 +17,16 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 export default function AdminBookingsPage() {
-  const supabase = createClient()
   const [bookings,    setBookings]    = useState<any[]>([])
   const [loading,     setLoading]     = useState(true)
   const [search,      setSearch]      = useState('')
   const [statusFilter,setStatusFilter]= useState<string>('all')
   const [selected,    setSelected]    = useState<any | null>(null)
   const [updating,    setUpdating]    = useState(false)
+  const [emailSubject,setEmailSubject]= useState('')
+  const [emailMessage,setEmailMessage]= useState('')
+  const [emailing,    setEmailing]    = useState(false)
+  const [refunding,   setRefunding]   = useState(false)
   const [toast,       setToast]       = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
@@ -34,26 +36,72 @@ export default function AdminBookingsPage() {
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase
-        .from('bookings')
-        .select('*, tour:tours(title, cover_image, destination:destinations(name)), user:users(full_name, email)')
-        .order('created_at', { ascending: false })
-      setBookings(data ?? [])
-      setLoading(false)
+      try {
+        const response = await fetch('/api/admin/bookings')
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error ?? 'Could not load bookings')
+        setBookings(result.bookings ?? [])
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not load bookings', 'error')
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [])
 
   async function updateStatus(id: string, status: string) {
     setUpdating(true)
-    const { error } = await supabase.from('bookings').update({ status }).eq('id', id)
-    if (error) { showToast(error.message, 'error') }
-    else {
+    const response = await fetch('/api/admin/bookings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status }),
+    })
+    const result = await response.json()
+    if (!response.ok) {
+      showToast(result.error ?? 'Could not update booking', 'error')
+    } else {
       setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b))
       if (selected?.id === id) setSelected((prev: any) => ({ ...prev, status }))
       showToast('Status updated!')
     }
     setUpdating(false)
+  }
+
+  async function sendCustomerEmail() {
+    if (!selected || !emailSubject.trim() || !emailMessage.trim()) {
+      showToast('Add an email subject and message first', 'error')
+      return
+    }
+    setEmailing(true)
+    const response = await fetch('/api/admin/bookings/email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookingId: selected.id, subject: emailSubject, message: emailMessage }),
+    })
+    const result = await response.json()
+    setEmailing(false)
+    if (!response.ok) { showToast(result.error ?? 'Could not send email', 'error'); return }
+    setEmailSubject('')
+    setEmailMessage('')
+    showToast('Email sent to customer')
+  }
+
+  async function refundBooking() {
+    if (!selected) return
+    if (!window.confirm(`Refund booking ${selected.booking_reference}? This will create a Stripe refund.`)) return
+    setRefunding(true)
+    const response = await fetch('/api/admin/bookings/refund', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookingId: selected.id, reason: 'requested_by_customer' }),
+    })
+    const result = await response.json()
+    setRefunding(false)
+    if (!response.ok) { showToast(result.error ?? 'Could not refund booking', 'error'); return }
+    setBookings(prev => prev.map(b => b.id === selected.id ? { ...b, status: 'refunded', payment_status: 'refunded' } : b))
+    setSelected((prev: any) => prev ? { ...prev, status: 'refunded', payment_status: 'refunded' } : prev)
+    showToast('Stripe refund created')
   }
 
   const filtered = bookings.filter(b => {
@@ -92,6 +140,12 @@ export default function AdminBookingsPage() {
             {filtered.length} bookings · {formatPrice(totalRevenue)} revenue
           </p>
         </div>
+        <a
+          href="/api/admin/bookings/export"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-yoru-border text-sm text-white hover:border-yoru-blue/40 transition-all"
+        >
+          <Download size={14} /> Export CSV
+        </a>
       </div>
 
       {/* Filters */}
@@ -236,7 +290,7 @@ export default function AdminBookingsPage() {
                 )}
 
                 {/* Status update */}
-                <div>
+                <div className="mb-5">
                   <p className="text-xs text-yoru-text-muted uppercase tracking-wide mb-3">Update Status</p>
                   <div className="grid grid-cols-2 gap-2">
                     {STATUS_OPTIONS.map(s => (
@@ -255,6 +309,38 @@ export default function AdminBookingsPage() {
                     ))}
                   </div>
                 </div>
+
+                <div className="glass border border-yoru-border rounded-xl p-4 mb-5">
+                  <p className="text-xs text-yoru-text-muted uppercase tracking-wide mb-3">Manual email</p>
+                  <input
+                    value={emailSubject}
+                    onChange={event => setEmailSubject(event.target.value)}
+                    placeholder="Subject"
+                    className="w-full px-3 py-2 rounded-lg glass border border-yoru-border bg-transparent text-white text-xs placeholder:text-yoru-text-muted focus:outline-none focus:border-yoru-blue/50 mb-2"
+                  />
+                  <textarea
+                    value={emailMessage}
+                    onChange={event => setEmailMessage(event.target.value)}
+                    placeholder="Message to customer"
+                    rows={4}
+                    className="w-full px-3 py-2 rounded-lg glass border border-yoru-border bg-transparent text-white text-xs placeholder:text-yoru-text-muted focus:outline-none focus:border-yoru-blue/50 resize-none mb-3"
+                  />
+                  <button
+                    onClick={sendCustomerEmail}
+                    disabled={emailing}
+                    className="w-full inline-flex justify-center items-center gap-2 py-2.5 rounded-xl bg-yoru-blue text-yoru-black text-sm font-medium disabled:opacity-50"
+                  >
+                    <Mail size={14} /> {emailing ? 'Sending...' : 'Send Email'}
+                  </button>
+                </div>
+
+                <button
+                  onClick={refundBooking}
+                  disabled={refunding || selected.payment_status !== 'paid'}
+                  className="w-full inline-flex justify-center items-center gap-2 py-3 rounded-xl bg-yoru-pink/10 border border-yoru-pink/30 text-yoru-pink text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <RotateCcw size={14} /> {refunding ? 'Refunding...' : 'Refund via Stripe'}
+                </button>
               </div>
             </motion.div>
           </motion.div>

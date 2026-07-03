@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, Package, Map, Users, BookOpen } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { formatPrice } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 
@@ -24,36 +23,24 @@ interface Stats {
 }
 
 export default function AdminOverviewPage() {
-  const supabase = createClient()
   const [stats, setStats] = useState<Stats>({
     totalRevenue: 0, totalBookings: 0, totalUsers: 0, totalTours: 0, recentBookings: [],
   })
   const [loading, setLoading] = useState(true)
+  const [today, setToday] = useState('')
 
   useEffect(() => {
     async function fetchStats() {
-      const [bookingsRes, usersRes, toursRes, recentRes] = await Promise.all([
-        supabase.from('bookings').select('total_price, status'),
-        supabase.from('users').select('id', { count: 'exact', head: true }),
-        supabase.from('tours').select('id', { count: 'exact', head: true }),
-        supabase.from('bookings')
-          .select('*, tour:tours(title), user:users(full_name)')
-          .order('created_at', { ascending: false })
-          .limit(8),
-      ])
-      const bookings = bookingsRes.data ?? []
-      const totalRevenue = bookings
-        .filter(b => b.status !== 'cancelled' && b.status !== 'refunded')
-        .reduce((sum, b) => sum + (b.total_price ?? 0), 0)
-      setStats({
-        totalRevenue,
-        totalBookings:  bookings.length,
-        totalUsers:     usersRes.count ?? 0,
-        totalTours:     toursRes.count ?? 0,
-        recentBookings: recentRes.data ?? [],
-      })
-      setLoading(false)
+      try {
+        const response = await fetch('/api/admin/overview')
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.error ?? 'Could not load admin overview')
+        setStats(result)
+      } finally {
+        setLoading(false)
+      }
     }
+    setToday(new Intl.DateTimeFormat('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date()))
     fetchStats()
   }, [])
 
@@ -69,7 +56,7 @@ export default function AdminOverviewPage() {
       <div className="mb-8">
         <h1 className="font-display text-2xl text-white">Overview</h1>
         <p className="text-xs text-yoru-text-muted mt-0.5">
-          {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          {today}
         </p>
       </div>
 
@@ -90,8 +77,8 @@ export default function AdminOverviewPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-10">
         {[
-          { href: '/admin/tours/new',        label: '+ New Tour',        icon: Package },
-          { href: '/admin/destinations/new', label: '+ New Destination', icon: Map },
+          { href: '/admin/tours',            label: '+ New Tour',        icon: Package },
+          { href: '/admin/destinations',     label: '+ New Destination', icon: Map },
           { href: '/admin/users',            label: 'View Users',        icon: Users },
           { href: '/admin/bookings',         label: 'All Bookings',      icon: BookOpen },
         ].map(item => {
