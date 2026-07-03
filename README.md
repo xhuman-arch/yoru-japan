@@ -5,6 +5,7 @@ A cinematic, full-stack Japan travel booking platform built with Next.js, Supaba
 ---
 
 Live Demo : https://yorujapan.vercel.app/
+
 user : tester1@gmail.com
 password : tester123
 
