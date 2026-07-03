@@ -23,9 +23,9 @@ const footerLinks = {
 
 export function Footer() {
   return (
-    <footer className="border-t border-yoru-border bg-yoru-charcoal">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-12">
+    <footer className="w-full overflow-x-hidden border-t border-yoru-border bg-yoru-charcoal">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-12 lg:gap-12">
           {/* Brand */}
           <div className="col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3 mb-5">

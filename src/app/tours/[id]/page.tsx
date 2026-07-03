@@ -89,7 +89,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <Navbar />
-      <main className="min-h-screen pt-20 pb-24">
+      <main className="min-h-screen pt-20 pb-24 overflow-x-hidden">
 
         {/* Breadcrumb */}
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6 flex items-center gap-2 text-xs text-yoru-text-muted">
@@ -100,11 +100,11 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
           <span className="text-white truncate">{tour.title}</span>
         </div>
 
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid lg:grid-cols-3 gap-12">
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-3 gap-8 lg:gap-12 min-w-0">
 
             {/* ── LEFT: Main content ── */}
-            <div className="lg:col-span-2 space-y-12">
+            <div className="lg:col-span-2 space-y-12 min-w-0">
 
               {/* Image gallery */}
               <div className="space-y-3">
@@ -317,7 +317,7 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             </div>
 
             {/* ── RIGHT: Booking sidebar ── */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 min-w-0">
               <div className="sticky top-24 space-y-4">
                 <div className="rounded-2xl glass border border-yoru-border p-6">
                   <div className="flex items-end gap-2 mb-1">

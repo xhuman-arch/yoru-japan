@@ -32,6 +32,9 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   body {
@@ -40,7 +43,22 @@
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.6;
+    width: 100%;
+    max-width: 100%;
     overflow-x: hidden;
+  }
+
+  /*
+    Mobile browsers auto-zoom focused inputs/selects below 16px.
+    The tour detail departure picker used text-sm, which could zoom the page
+    and leave the viewport horizontally panned near the footer.
+  */
+  @media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   :focus-visible {
