@@ -126,44 +126,6 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000)
 
-## Deploying to Vercel
-
-Set these environment variables for Production, Preview, and Development as appropriate:
-
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_APP_URL` — use the final HTTPS production URL without a trailing slash
-- `NEXT_PUBLIC_APP_NAME`
-- `NEXT_PUBLIC_DEMO_MODE` — keep `true` for the public showcase using Stripe test mode
-- `STRIPE_SECRET_KEY`
-- `STRIPE_WEBHOOK_SECRET`
-- `RESEND_API_KEY`
-- `RESEND_FROM_EMAIL`
-
-After the first Vercel deployment:
-
-1. Add `https://your-domain.com/auth/callback` and `https://your-domain.com/**` to Supabase Authentication redirect URLs. Set the Supabase Site URL to the production domain.
-2. Create a Stripe webhook for `https://your-domain.com/api/stripe/webhook`. Subscribe to `checkout.session.completed`, `checkout.session.expired`, and `charge.refunded`, then store its signing secret as `STRIPE_WEBHOOK_SECRET` in Vercel.
-3. Use a verified Resend sender/domain for `RESEND_FROM_EMAIL`.
-4. Redeploy after changing environment variables.
-5. Run `npm run type-check`, `npm run lint`, and `npm run build` before release.
-
-Never commit `.env` or real API keys. Rotate any credential that has previously appeared in a committed or shared file.
-
----
-
-## 🎨 Design Tokens
-
-| Token              | Value       | Usage                  |
-|--------------------|-------------|------------------------|
-| `yoru-black`       | `#050508`   | Page background        |
-| `yoru-charcoal`    | `#0d0d14`   | Section backgrounds    |
-| `yoru-card`        | `#111118`   | Card backgrounds       |
-| `yoru-border`      | `#1e1e2e`   | Borders                |
-| `yoru-blue`        | `#4fc3f7`   | Primary accent         |
-| `yoru-purple`      | `#b388ff`   | Secondary accent       |
-| `yoru-pink`        | `#f48fb1`   | Danger / tertiary      |
 
 ---
 
