@@ -188,18 +188,6 @@ RLS policies included for all tables.
 
 ---
 
-## 📦 Next Steps
-
-- [ ] Connect real Supabase data (replace dummy `src/data/index.ts`)
-- [ ] Add Stripe payment integration
-- [ ] Add image upload to Supabase Storage
-- [ ] Build destination detail pages `[slug]`
-- [ ] Add newsletter subscription
-- [ ] Add Google/OAuth social login
-- [ ] Add tour availability calendar
-- [ ] Deploy to Vercel
-
----
 
 ## 🗾 License
 
