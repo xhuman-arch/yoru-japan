@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { requireAdminApi } from '@/lib/admin-auth'
+import { requireWritableAdminApi } from '@/lib/admin-auth'
 import { writeAdminAuditLog } from '@/lib/admin-audit'
 
 const BUCKET = 'admin-images'
 
 export async function POST(request: Request) {
-  const auth = await requireAdminApi()
+  const auth = await requireWritableAdminApi()
   if ('error' in auth) return auth.error
 
   const formData = await request.formData()

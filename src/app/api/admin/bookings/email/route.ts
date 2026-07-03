@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdminApi } from '@/lib/admin-auth'
+import { requireWritableAdminApi } from '@/lib/admin-auth'
 import { writeAdminAuditLog } from '@/lib/admin-audit'
 
 function escapeHtml(value: string) {
@@ -7,7 +7,7 @@ function escapeHtml(value: string) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAdminApi()
+  const auth = await requireWritableAdminApi()
   if ('error' in auth) return auth.error
 
   const { bookingId, subject, message } = await request.json()

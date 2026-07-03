@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdminApi } from '@/lib/admin-auth'
+import { requireAdminApi, requireWritableAdminApi } from '@/lib/admin-auth'
 import { writeAdminAuditLog } from '@/lib/admin-audit'
 
 export async function GET() {
@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAdminApi()
+  const auth = await requireWritableAdminApi()
   if ('error' in auth) return auth.error
 
   const { id, status } = await request.json()

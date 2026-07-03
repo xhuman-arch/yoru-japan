@@ -6,6 +6,7 @@ import { Plus, Edit, Trash2, Eye, Search, X, Check, AlertCircle } from 'lucide-r
 import { Button } from '@/components/shared'
 import { cn } from '@/lib/utils'
 import type { Destination } from '@/types'
+import { useAdminAccess } from '@/hooks/useAdminAccess'
 
 const EMPTY_DEST = {
   name: '', name_ja: '', slug: '', region: '',
@@ -22,6 +23,7 @@ const slugify = (s: string) =>
   s.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').trim()
 
 export default function AdminDestinationsPage() {
+  const { readOnly } = useAdminAccess()
   const [destinations, setDestinations] = useState<Destination[]>([])
   const [loading,      setLoading]      = useState(true)
   const [search,       setSearch]       = useState('')
@@ -55,12 +57,14 @@ export default function AdminDestinationsPage() {
   }, [])
 
   function openCreate() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     setEditDest(null)
     setForm({ ...EMPTY_DEST })
     setModalOpen(true)
   }
 
   function openEdit(dest: Destination) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     setEditDest(dest)
     setForm({
       name:              dest.name,
@@ -83,6 +87,7 @@ export default function AdminDestinationsPage() {
   }
 
   async function handleSave() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     if (!form.name || !form.region || !form.cover_image) {
       showToast('Name, region and cover image are required', 'error'); return
     }
@@ -115,6 +120,7 @@ export default function AdminDestinationsPage() {
   }
 
   async function handleDelete(id: string) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     const response = await fetch('/api/admin/destinations', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
@@ -128,6 +134,7 @@ export default function AdminDestinationsPage() {
   }
 
   async function uploadImage(file: File, target: 'cover' | 'gallery') {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     const body = new FormData()
     body.append('file', file)
     body.append('folder', 'destinations')
@@ -197,7 +204,7 @@ export default function AdminDestinationsPage() {
           <h1 className="font-display text-2xl text-white">Destinations</h1>
           <p className="text-xs text-yoru-text-muted mt-0.5">{destinations.length} total</p>
         </div>
-        <Button size="sm" onClick={openCreate}><Plus size={14} /> New Destination</Button>
+        <Button size="sm" onClick={openCreate} disabled={readOnly}><Plus size={14} /> New Destination</Button>
       </div>
 
       {/* Search */}
@@ -253,11 +260,11 @@ export default function AdminDestinationsPage() {
                     className="p-1.5 rounded hover:bg-yoru-muted/40 text-yoru-text-muted hover:text-yoru-blue transition-all">
                     <Eye size={13} />
                   </a>
-                  <button onClick={() => openEdit(dest)}
+                  <button onClick={() => openEdit(dest)} disabled={readOnly}
                     className="p-1.5 rounded hover:bg-yoru-muted/40 text-yoru-text-muted hover:text-white transition-all">
                     <Edit size={13} />
                   </button>
-                  <button onClick={() => setDeleteId(dest.id)}
+                  <button onClick={() => { if (readOnly) showToast('Demo admin is read-only', 'error'); else setDeleteId(dest.id) }} disabled={readOnly}
                     className="p-1.5 rounded hover:bg-yoru-muted/40 text-yoru-text-muted hover:text-yoru-pink transition-all">
                     <Trash2 size={13} />
                   </button>

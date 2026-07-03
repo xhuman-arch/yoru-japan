@@ -7,6 +7,7 @@ import { Button } from '@/components/shared'
 import { formatPrice } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import type { Tour, Destination } from '@/types'
+import { useAdminAccess } from '@/hooks/useAdminAccess'
 
 const CATEGORIES = ['cultural','adventure','culinary','nature','city','seasonal','luxury','photography']
 const DIFFICULTIES = ['easy','moderate','challenging']
@@ -23,6 +24,7 @@ const EMPTY_TOUR = {
 }
 
 export default function AdminToursPage() {
+  const { readOnly } = useAdminAccess()
   const [tours,        setTours]        = useState<Tour[]>([])
   const [destinations, setDestinations] = useState<Destination[]>([])
   const [loading,      setLoading]      = useState(true)
@@ -62,12 +64,14 @@ export default function AdminToursPage() {
   }, [])
 
   function openCreate() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     setEditTour(null)
     setForm({ ...EMPTY_TOUR })
     setModalOpen(true)
   }
 
   function openEdit(tour: Tour) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     setEditTour(tour)
     setForm({
       title:             tour.title,
@@ -93,6 +97,7 @@ export default function AdminToursPage() {
   }
 
   async function handleSave() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     if (!form.title || !form.destination_id || !form.price_per_person) {
       showToast('Fill in all required fields', 'error'); return
     }
@@ -129,6 +134,7 @@ export default function AdminToursPage() {
   }
 
   async function handleDelete(id: string) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     const response = await fetch('/api/admin/tours', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
@@ -142,6 +148,7 @@ export default function AdminToursPage() {
   }
 
   async function uploadCoverImage(file: File) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     const body = new FormData()
     body.append('file', file)
     body.append('folder', 'tours')
@@ -218,7 +225,7 @@ export default function AdminToursPage() {
           <h1 className="font-display text-2xl text-white">Tours</h1>
           <p className="text-xs text-yoru-text-muted mt-0.5">{tours.length} total</p>
         </div>
-        <Button size="sm" onClick={openCreate}>
+        <Button size="sm" onClick={openCreate} disabled={readOnly}>
           <Plus size={14} /> New Tour
         </Button>
       </div>
@@ -294,11 +301,11 @@ export default function AdminToursPage() {
                           className="p-1.5 rounded hover:bg-yoru-muted/40 text-yoru-text-muted hover:text-yoru-blue transition-all">
                           <Eye size={13} />
                         </a>
-                        <button onClick={() => openEdit(tour)}
+                        <button onClick={() => openEdit(tour)} disabled={readOnly}
                           className="p-1.5 rounded hover:bg-yoru-muted/40 text-yoru-text-muted hover:text-white transition-all">
                           <Edit size={13} />
                         </button>
-                        <button onClick={() => setDeleteId(tour.id)}
+                        <button onClick={() => { if (readOnly) showToast('Demo admin is read-only', 'error'); else setDeleteId(tour.id) }} disabled={readOnly}
                           className="p-1.5 rounded hover:bg-yoru-muted/40 text-yoru-text-muted hover:text-yoru-pink transition-all">
                           <Trash2 size={13} />
                         </button>

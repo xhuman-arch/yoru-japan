@@ -5,8 +5,18 @@ import { NextResponse } from 'next/server'
 import { createClient as createServerSupabaseClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export function isAdminUser(user: { app_metadata?: Record<string, unknown> } | null | undefined) {
+const DEMO_ADMIN_EMAIL = 'admin1@gmail.com'
+
+export function isWritableAdminUser(user: { app_metadata?: Record<string, unknown> } | null | undefined) {
   return user?.app_metadata?.role === 'admin'
+}
+
+export function isReadOnlyAdminUser(user: { email?: string | null } | null | undefined) {
+  return user?.email?.toLowerCase() === DEMO_ADMIN_EMAIL
+}
+
+export function isAdminUser(user: { app_metadata?: Record<string, unknown>; email?: string | null } | null | undefined) {
+  return isWritableAdminUser(user) || isReadOnlyAdminUser(user)
 }
 
 export async function requireAdminPage() {
@@ -36,4 +46,15 @@ export async function requireAdminApi() {
   }
 
   return { user, admin: createAdminClient() }
+}
+
+export async function requireWritableAdminApi() {
+  const auth = await requireAdminApi()
+  if ('error' in auth) return auth
+
+  if (!isWritableAdminUser(auth.user)) {
+    return { error: NextResponse.json({ error: 'This demo admin account is read-only' }, { status: 403 }) }
+  }
+
+  return auth
 }

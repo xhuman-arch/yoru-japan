@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Plus, Search, Trash2, Check, AlertCircle } from 'lucide-react'
 import { cn, formatPrice } from '@/lib/utils'
+import { useAdminAccess } from '@/hooks/useAdminAccess'
 
 const STATUSES = ['available', 'sold_out', 'closed', 'cancelled']
 
@@ -19,6 +20,7 @@ const EMPTY_FORM = {
 }
 
 export default function AdminDeparturesPage() {
+  const { readOnly } = useAdminAccess()
   const [departures, setDepartures] = useState<any[]>([])
   const [tours, setTours] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -63,6 +65,7 @@ export default function AdminDeparturesPage() {
   }, [departures, search])
 
   function editDeparture(departure: any) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     setEditingId(departure.id)
     setForm({
       tour_slug: departure.tour_slug,
@@ -83,6 +86,7 @@ export default function AdminDeparturesPage() {
   }
 
   async function saveDeparture() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     if (!form.tour_slug || !form.starts_at) {
       showToast('Choose tour and start time first', 'error')
       return
@@ -108,6 +112,7 @@ export default function AdminDeparturesPage() {
   }
 
   async function deleteDeparture(id: string) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     if (!window.confirm('Delete this departure?')) return
     const response = await fetch('/api/admin/departures', {
       method: 'DELETE',
@@ -176,7 +181,7 @@ export default function AdminDeparturesPage() {
             </label>
             <div className="flex gap-2">
               <button onClick={resetForm} className="flex-1 py-2.5 rounded-xl glass border border-yoru-border text-sm text-white">Reset</button>
-              <button onClick={saveDeparture} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-yoru-blue text-yoru-black text-sm font-medium disabled:opacity-50">
+              <button onClick={saveDeparture} disabled={saving || readOnly} className="flex-1 py-2.5 rounded-xl bg-yoru-blue text-yoru-black text-sm font-medium disabled:opacity-50">
                 {saving ? 'Saving...' : 'Save'}
               </button>
             </div>
@@ -212,8 +217,8 @@ export default function AdminDeparturesPage() {
                         <td className="p-4 text-right text-xs text-white">{formatPrice(departure.price_per_person_cents / 100, departure.currency)}</td>
                         <td className="p-4"><span className="px-2 py-1 rounded-full text-[10px] bg-yoru-blue/10 text-yoru-blue">{departure.status}</span></td>
                         <td className="p-4 text-right">
-                          <button onClick={() => editDeparture(departure)} className="px-2 py-1 text-xs text-yoru-blue">Edit</button>
-                          <button onClick={() => deleteDeparture(departure.id)} className="p-1.5 text-yoru-pink"><Trash2 size={13} /></button>
+                          <button onClick={() => editDeparture(departure)} disabled={readOnly} className="px-2 py-1 text-xs text-yoru-blue disabled:opacity-40">Edit</button>
+                          <button onClick={() => deleteDeparture(departure.id)} disabled={readOnly} className="p-1.5 text-yoru-pink disabled:opacity-40"><Trash2 size={13} /></button>
                         </td>
                       </tr>
                     ))}

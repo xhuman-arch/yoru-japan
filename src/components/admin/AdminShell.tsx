@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
+import { useAdminAccess } from '@/hooks/useAdminAccess'
 
 const ADMIN_NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -32,6 +33,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const supabase = createClient()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const { readOnly, email } = useAdminAccess()
 
   async function handleSignOut() {
     await supabase.auth.signOut()
@@ -115,6 +117,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <main className="flex-1 overflow-auto">{children}</main>
+        {readOnly && (
+          <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs text-amber-200 shadow-lg backdrop-blur">
+            Demo admin read-only{email ? ` · ${email}` : ''}. Editing actions are disabled.
+          </div>
+        )}
       </div>
     </div>
   )

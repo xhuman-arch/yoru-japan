@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAdminApi } from '@/lib/admin-auth'
+import { requireAdminApi, requireWritableAdminApi } from '@/lib/admin-auth'
 import { writeAdminAuditLog } from '@/lib/admin-audit'
 
 export async function GET() {
@@ -13,7 +13,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAdminApi()
+  const auth = await requireWritableAdminApi()
   if ('error' in auth) return auth.error
 
   const payload = await request.json()
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAdminApi()
+  const auth = await requireWritableAdminApi()
   if ('error' in auth) return auth.error
 
   const { id, ...payload } = await request.json()
@@ -51,7 +51,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = await requireAdminApi()
+  const auth = await requireWritableAdminApi()
   if ('error' in auth) return auth.error
 
   const { id } = await request.json()

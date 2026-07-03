@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, Eye, Check, AlertCircle, Download, Mail, RotateCcw } from 'lucide-react'
 import { formatPrice, formatDate } from '@/lib/utils'
 import { cn } from '@/lib/utils'
+import { useAdminAccess } from '@/hooks/useAdminAccess'
 
 const STATUS_OPTIONS = ['pending', 'confirmed', 'cancelled', 'completed', 'refunded']
 
@@ -17,6 +18,7 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 export default function AdminBookingsPage() {
+  const { readOnly } = useAdminAccess()
   const [bookings,    setBookings]    = useState<any[]>([])
   const [loading,     setLoading]     = useState(true)
   const [search,      setSearch]      = useState('')
@@ -51,6 +53,7 @@ export default function AdminBookingsPage() {
   }, [])
 
   async function updateStatus(id: string, status: string) {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     setUpdating(true)
     const response = await fetch('/api/admin/bookings', {
       method: 'PATCH',
@@ -69,6 +72,7 @@ export default function AdminBookingsPage() {
   }
 
   async function sendCustomerEmail() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     if (!selected || !emailSubject.trim() || !emailMessage.trim()) {
       showToast('Add an email subject and message first', 'error')
       return
@@ -88,6 +92,7 @@ export default function AdminBookingsPage() {
   }
 
   async function refundBooking() {
+    if (readOnly) { showToast('Demo admin is read-only', 'error'); return }
     if (!selected) return
     if (!window.confirm(`Refund booking ${selected.booking_reference}? This will create a Stripe refund.`)) return
     setRefunding(true)
@@ -296,7 +301,7 @@ export default function AdminBookingsPage() {
                     {STATUS_OPTIONS.map(s => (
                       <button key={s}
                         onClick={() => updateStatus(selected.id, s)}
-                        disabled={updating || selected.status === s}
+                        disabled={updating || selected.status === s || readOnly}
                         className={cn(
                           'py-2.5 px-3 rounded-xl text-xs capitalize transition-all border',
                           selected.status === s
@@ -327,7 +332,7 @@ export default function AdminBookingsPage() {
                   />
                   <button
                     onClick={sendCustomerEmail}
-                    disabled={emailing}
+                    disabled={emailing || readOnly}
                     className="w-full inline-flex justify-center items-center gap-2 py-2.5 rounded-xl bg-yoru-blue text-yoru-black text-sm font-medium disabled:opacity-50"
                   >
                     <Mail size={14} /> {emailing ? 'Sending...' : 'Send Email'}
@@ -336,7 +341,7 @@ export default function AdminBookingsPage() {
 
                 <button
                   onClick={refundBooking}
-                  disabled={refunding || selected.payment_status !== 'paid'}
+                  disabled={refunding || selected.payment_status !== 'paid' || readOnly}
                   className="w-full inline-flex justify-center items-center gap-2 py-3 rounded-xl bg-yoru-pink/10 border border-yoru-pink/30 text-yoru-pink text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RotateCcw size={14} /> {refunding ? 'Refunding...' : 'Refund via Stripe'}
