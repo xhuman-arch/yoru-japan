@@ -1,6 +1,9 @@
 # 夜 Yoru Japan — Premium Travel Booking Platform
 
 A cinematic, full-stack Japan travel booking platform built with Next.js, Supabase, and Framer Motion.
+
+---
+
 Live Demo : https://yorujapan.vercel.app/
 
 > **Portfolio showcase:** inventory, suppliers, prices, and departures are illustrative. Stripe runs in test mode and no real charge is made. Use `4242 4242 4242 4242`, any future expiry, and any CVC to test Checkout.
